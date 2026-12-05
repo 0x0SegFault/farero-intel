@@ -1,10 +1,10 @@
-# APK Static IOC Extraction (faro-intel)
+# APK Static IOC Extraction (farero-intel)
 
-Design document. Status: draft. Scope: the subsystem of **faro-intel** that takes a suspect Android app (APK/XAPK/split APKs) and emits a structured IOC bundle for **faro-detect**.
+Design document. Status: draft. Scope: the subsystem of **farero-intel** that takes a suspect Android app (APK/XAPK/split APKs) and emits a structured IOC bundle for **farero-detect**.
 
 ## 0. Constraints (binding)
 
-- **Static analysis only.** The subsystem parses files on disk. It MUST NOT connect to, resolve, probe, ping or query any extracted domain, host, IP, URL or backend. Faro produces intelligence; actors with a legal mandate act on it. No DNS, no HTTP, no WHOIS, no cert fetch, no sandbox detonation.
+- **Static analysis only.** The subsystem parses files on disk. It MUST NOT connect to, resolve, probe, ping or query any extracted domain, host, IP, URL or backend. Farero produces intelligence; actors with a legal mandate act on it. No DNS, no HTTP, no WHOIS, no cert fetch, no sandbox detonation.
 - **Hashes and IOCs are public; samples are not.** Output (hashes, domains, cert fingerprints, rule input) is shareable. Raw APKs and unpacked payloads stay in a local, access-controlled sample store and are never published.
 - **Privacy-first, offline, no telemetry, FOSS (GPL).** Runs air-gapped. No analytics, no phone-home, no vendor cloud. All third-party data (tracker DB, indicator lists) is vendored and version-pinned.
 
@@ -75,11 +75,11 @@ We do **not** rewrite a disassembler, a yara engine, or a tracker corpus. We wri
 
 **Confidence scoring:** weighted evidence sum per claim (family match, category, each IOC role), normalised to 0–1 with a documented rubric: exact cert/family-DB hit = high; single-string heuristic = low. Confidence is emitted per object, never collapsed to one apk-level number only.
 
-**Dedup & stable IDs:** IOCs are deduped by canonical value (normalised host, lowercase hex hash). **Stable IOC id** = deterministic UUIDv5 over `(namespace, type, canonical_value)` with a fixed faro namespace UUID, so the same domain from two APKs yields one id and bundles merge cleanly in faro-detect. The APK-analysis record id is UUIDv5 over the APK SHA-256.
+**Dedup & stable IDs:** IOCs are deduped by canonical value (normalised host, lowercase hex hash). **Stable IOC id** = deterministic UUIDv5 over `(namespace, type, canonical_value)` with a fixed farero namespace UUID, so the same domain from two APKs yields one id and bundles merge cleanly in farero-detect. The APK-analysis record id is UUIDv5 over the APK SHA-256.
 
 ## 4. Emitted IOC fields → STIX 2.1 / MISP / ATT&CK
 
-The canonical model lives in **faro-detect**; faro-intel proposes these producer fields. Core record: `analysis_id`, `tool_versions{}`, `created`, `sample{sha256, sha1, size}` (hashes only in public output), `identity{package, versionName, versionCode, minSdk, targetSdk}`, `signing{cert_sha256, subject, issuer, serial, not_before, not_after, pubkey_sha256}`, `signals{...§1.2...}`, `classification{families[], categories[], confidence}`, `iocs[]`, `candidate_infra[]`, `evidence[]`.
+The canonical model lives in **farero-detect**; farero-intel proposes these producer fields. Core record: `analysis_id`, `tool_versions{}`, `created`, `sample{sha256, sha1, size}` (hashes only in public output), `identity{package, versionName, versionCode, minSdk, targetSdk}`, `signing{cert_sha256, subject, issuer, serial, not_before, not_after, pubkey_sha256}`, `signals{...§1.2...}`, `classification{families[], categories[], confidence}`, `iocs[]`, `candidate_infra[]`, `evidence[]`.
 
 Per IOC: `id` (UUIDv5), `type`, `value`, `role`, `role_confidence`, `first_seen_in` (analysis_id), `provenance{location, detail}`, `attack[]`.
 
@@ -87,8 +87,8 @@ Per IOC: `id` (UUIDv5), `type`, `value`, `role`, `role_confidence`, `first_seen_
 - APK → **file** SCO (`hashes.SHA-256`, `name`), plus **malware** SDO (`is_family=false` per sample; family-level malware SDO linked separately) with `malware_types` from category.
 - Signing cert → **x509-certificate** SCO (`hashes`, `subject`, `issuer`, `serial_number`, validity).
 - Domain/host → **domain-name** SCO; IP → **ipv4-addr**; URL → **url** SCO; email → **email-addr**.
-- Each actionable IOC → **indicator** SDO with a STIX pattern (e.g. `[domain-name:value = 'bad.example']`), `labels`/`indicator_types`, `confidence` (0–100), and `x_faro_role`.
-- **relationship** SDOs: indicator `indicates` malware; malware `uses` infrastructure/cert (`consists-of`/`related-to`); file `related-to` x509. Candidate-infra emitted as `x-faro-candidate-infra` custom SCO or `infrastructure` SDO tagged `disclosure_pending`, **with no indicator asserting malice until reviewed**.
+- Each actionable IOC → **indicator** SDO with a STIX pattern (e.g. `[domain-name:value = 'bad.example']`), `labels`/`indicator_types`, `confidence` (0–100), and `x_farero_role`.
+- **relationship** SDOs: indicator `indicates` malware; malware `uses` infrastructure/cert (`consists-of`/`related-to`); file `related-to` x509. Candidate-infra emitted as `x-farero-candidate-infra` custom SCO or `infrastructure` SDO tagged `disclosure_pending`, **with no indicator asserting malice until reviewed**.
 
 **MISP mapping:** one event per family/campaign; attributes `sha256`, `filename`, `domain`, `hostname`, `ip-dst`, `url`, `email-src`, `x509-fingerprint-sha256`; objects `android-app`, `file`, `x509`. `to_ids` set true only for high-confidence `c2`/`malware` IOCs, false for telemetry/candidate-infra. Galaxy tags for family + MITRE.
 
@@ -103,10 +103,10 @@ Per IOC: `id` (UUIDv5), `type`, `value`, `role`, `role_confidence`, `first_seen_
 - **String encryption** — encrypted/encoded endpoints are missed by design (no execution). We note `obfuscation: string_encryption_suspected` so absence of network IOCs is not read as "clean".
 - **General rule:** missing evidence never asserts innocence; every bundle carries a `coverage` block (`full` / `partial` / `limited`) and the reasons.
 
-## 6. Feeding faro-detect
+## 6. Feeding farero-detect
 
 Two products, both offline artifacts:
-1. **STIX 2.1 bundle + MISP event JSON** — the IOC feed. faro-detect ingests indicators/malware/infrastructure, merging by the stable IOC ids (§3) so repeated analyses accrete rather than duplicate.
+1. **STIX 2.1 bundle + MISP event JSON** — the IOC feed. farero-detect ingests indicators/malware/infrastructure, merging by the stable IOC ids (§3) so repeated analyses accrete rather than duplicate.
 2. **Rule input** — high-confidence IOCs with `role=c2`/`malware` and ATT&CK tags are shaped for the pySigma pipeline: domain/host/ip/url values become Sigma detection fields against the Android event logsource, carrying the ATT&CK tag and a back-reference to the originating `analysis_id` and family. Telemetry and candidate-infra are published as context only and do not generate blocking rules.
 
 Transport is file drop (signed bundle in a watched directory / git feed repo), never a live callback — consistent with the offline constraint.
@@ -131,7 +131,7 @@ Internal bundle (abridged):
 
 ```json
 {
-  "schema": "faro-intel/ioc-bundle/0.1",
+  "schema": "farero-intel/ioc-bundle/0.1",
   "analysis_id": "uuid5(apk_sha256)",
   "created": "2026-12-04T00:00:00Z",
   "tool_versions": {"androguard": "4.1.x", "apkid": "...", "quark": "...", "exodus_db": "2026-11"},

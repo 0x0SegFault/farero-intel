@@ -1,13 +1,13 @@
-# faro-intel: Collection and C2 / Infrastructure Mapping
+# farero-intel: Collection and C2 / Infrastructure Mapping
 
-Status: design. Part of **faro-intel** (static analysis of suspect Android apps → IOCs for **faro-detect**).
-Scope: how Faro **sources** suspect APKs and **maps their infrastructure** from static artifacts, without ever touching that infrastructure. IOC schema/field design is deferred to the sibling doc `apk-ioc-extraction.md`.
+Status: design. Part of **farero-intel** (static analysis of suspect Android apps → IOCs for **farero-detect**).
+Scope: how Farero **sources** suspect APKs and **maps their infrastructure** from static artifacts, without ever touching that infrastructure. IOC schema/field design is deferred to the sibling doc `apk-ioc-extraction.md`.
 
 ## 0. Absolute constraints
 
 These bind every part of this subsystem. Code that violates them does not merge.
 
-1. **Static analysis only.** We NEVER connect to, resolve, probe, scan or query attacker infrastructure or backends. Even a backend that looks open is off-limits: touching it is likely unauthorized access (US CFAA, UK Computer Misuse Act 1990, EU equivalents). Faro produces intelligence; CERTs, hosts, platforms and law enforcement act on it.
+1. **Static analysis only.** We NEVER connect to, resolve, probe, scan or query attacker infrastructure or backends. Even a backend that looks open is off-limits: touching it is likely unauthorized access (US CFAA, UK Computer Misuse Act 1990, EU equivalents). Farero produces intelligence; CERTs, hosts, platforms and law enforcement act on it.
 2. **No victim data, ever.** We do not collect, store or forward victim identifiers, device data, location, exfiltrated content or account credentials found in a sample. We keep no central list of affected people. If a sample ships embedded victim data, that data is destroyed, not catalogued.
 3. **Hashes and IOCs are public; samples are not.** We publish file hashes, signing-cert hashes and infrastructure IOCs openly. We share the binary samples themselves only through controlled, vetted channels.
 
@@ -35,7 +35,7 @@ Every download is untrusted code. We never let a sample run and never let it rea
 
 Per-sample steps:
 1. **Isolate.** Each download lands in its own new, empty directory (`samples/<sha256>/`). Nothing else shares that dir. Our own scripts live elsewhere and receive the sample path as an argument; we never run an interpreter or tool from inside the sample dir (a planted `json.py` would load on import). Python runs with `-I`.
-2. **Never execute.** No install, no emulator boot, no dynamic/sandbox run in this subsystem. faro-intel is static only. (Dynamic analysis, if ever added, is a separate air-gapped project, out of scope.)
+2. **Never execute.** No install, no emulator boot, no dynamic/sandbox run in this subsystem. farero-intel is static only. (Dynamic analysis, if ever added, is a separate air-gapped project, out of scope.)
 3. **No network for the sample.** Ingest and extraction run with network egress denied for the handling process (container with `--network none` / seccomp / firewall default-deny). The sample's own strings/URLs are data to parse, never to fetch.
 4. **Hash.** Compute `sha256` (and keep `sha1`/`md5` only for cross-referencing legacy feeds). The sha256 is the sample's primary key and directory name.
 5. **Provenance metadata.** Record: source, source URL/channel, collection timestamp (UTC), collector handle, original filename, stated version, submitter class (never submitter identity for helpline cases — a coarse class only), and a free-text acquisition note. Stored beside the sample as signed JSON.
@@ -73,7 +73,7 @@ The rule: **we read records that already exist in public/passive datasets; we ne
 - abuse.ch (ThreatFox/URLhaus), VirusTotal **relations/passive** data, and public ASN/BGP/GeoIP databases (Team Cymru, MaxMind, RIR data).
 - Internet archives (Wayback) for a C2 panel's past appearance.
 
-**FORBIDDEN (active — Faro would be the one touching it):**
+**FORBIDDEN (active — Farero would be the one touching it):**
 - Live DNS resolution we trigger against attacker domains (including "just an `A` lookup").
 - Any connection to a host or endpoint: HTTP(S), TCP, TLS handshake, ping.
 - Port scans, service fingerprinting, directory brute-forcing, running `nmap`/`masscan`/`nuclei` against the infra.
@@ -125,8 +125,8 @@ Every edge carries confidence and the dataset it came from, so a reader can tell
 
 ## 6. Output and hand-offs
 
-- **Everything is expressed in the shared IOC data model defined in faro-detect** (IOC model mapping to STIX 2.1 / MISP). Collection emits: sample records (sha256, cert hash, provenance), extracted IOCs, and the section 3.3 infrastructure graph as STIX relationships / MISP objects. No bespoke formats.
+- **Everything is expressed in the shared IOC data model defined in farero-detect** (IOC model mapping to STIX 2.1 / MISP). Collection emits: sample records (sha256, cert hash, provenance), extracted IOCs, and the section 3.3 infrastructure graph as STIX relationships / MISP objects. No bespoke formats.
 - **Feed into extraction:** the ingest pipeline (section 2) hands each isolated, hashed, deduped sample to the extractor subsystem (`apk-ioc-extraction.md`), which does the actual static IOC extraction. This doc owns sourcing + safe handling + correlation; the sibling doc owns the field-level schema and extraction logic.
-- **Feed into disclosure:** clustered families and the infra graph flow to the section 4 disclosure workflow and to faro-detect's curated IOC feeds and detection rules (tagged to MITRE ATT&CK for Mobile).
+- **Feed into disclosure:** clustered families and the infra graph flow to the section 4 disclosure workflow and to farero-detect's curated IOC feeds and detection rules (tagged to MITRE ATT&CK for Mobile).
 
-**One-line boundary restated:** Faro reads the binary and the public record, builds the map, and hands it to people who are allowed to act. Faro never touches the target.
+**One-line boundary restated:** Farero reads the binary and the public record, builds the map, and hands it to people who are allowed to act. Farero never touches the target.

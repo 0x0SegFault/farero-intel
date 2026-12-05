@@ -1,8 +1,8 @@
-# Faro
+# Farero
 
-**FARO — Forensic Android Rule & Observability.**
+**FARERO — Forensic Android Rule Engine & Remote Observability.**
 
-Faro is a set of free, open-source tools to find Android spyware and to detect it
+Farero is a set of free, open-source tools to find Android spyware and to detect it
 on managed phones. Built by CabaneLab (GitHub `0x0SegFault`).
 
 **Three repositories**, coupled only by two shared data models — not by code.
@@ -11,7 +11,7 @@ on managed phones. Built by CabaneLab (GitHub `0x0SegFault`).
 
 ## The three repos
 
-### 1. faro-collector — the agent (Android app)
+### 1. farero-collector — the agent (Android app)
 
 A Device Owner Android app that:
 
@@ -23,7 +23,7 @@ A Device Owner Android app that:
 Telemetry + light detection, **not full EDR** — Android gives an agent little room
 to *respond* (mostly uninstall or lock).
 
-### 2. faro-detect — data models, Sigma, rules, IOC feeds
+### 2. farero-detect — data models, Sigma, rules, IOC feeds
 
 The canonical:
 
@@ -31,12 +31,12 @@ The canonical:
 - **IOC data model** → maps to **STIX 2.1** and **MISP**,
 - **pySigma backend / pipeline** for the Android logsource (target: Splunk, and others),
 - **detection rules**, tagged to **MITRE ATT&CK for Mobile**,
-- **curated IOC feeds** (fed by faro-intel).
+- **curated IOC feeds** (fed by farero-intel).
 
-### 3. faro-intel — APK / infra / IOC analysis  ← this repo
+### 3. farero-intel — APK / infra / IOC analysis  ← this repo
 
 Static analysis of suspect Android apps (stalkerware, spyware, RATs, trackers).
-Produces IOCs in the shared IOC data model that **feed faro-detect**. Also covers
+Produces IOCs in the shared IOC data model that **feed farero-detect**. Also covers
 safe **collection** of suspect APKs and static **mapping of their C2 infrastructure**.
 
 ---
@@ -44,7 +44,7 @@ safe **collection** of suspect APKs and static **mapping of their C2 infrastruct
 ## Data flow
 
 ```
-faro-intel            faro-detect                    faro-collector            SIEM
+farero-intel            farero-detect                    farero-collector            SIEM
 analyze APKs    -->   IOC feeds + rules + models  --> on-device detection  -->  cross-device
 produce IOCs          (STIX/MISP, Sigma)             + ship events (Splunk)     correlation
 ```
@@ -52,9 +52,9 @@ produce IOCs          (STIX/MISP, Sigma)             + ship events (Splunk)     
 ## The two shared data models
 
 - **Event model** — normalized Android security events. Basis for the Sigma
-  logsource. Emitted by faro-collector, defined in faro-detect.
+  logsource. Emitted by farero-collector, defined in farero-detect.
 - **IOC model** — indicators from APK analysis. Maps to STIX 2.1 / MISP. Emitted by
-  faro-intel, curated in faro-detect.
+  farero-intel, curated in farero-detect.
 
 ## Available Android logging (basis for the event model)
 
@@ -82,15 +82,15 @@ Early design. See [`docs/design/`](docs/design/).
 
 ## Proposed repo names
 
-`faro-collector` (Android app) · `faro-detect` (models + Sigma + rules + IOC feeds) ·
-`faro-intel` (this repo — APK/infra/IOC analysis)
+`farero-collector` (Android app) · `farero-detect` (models + Sigma + rules + IOC feeds) ·
+`farero-intel` (this repo — APK/infra/IOC analysis)
 
 ## License
 
 Code: **EUPL-1.2** (European Union Public Licence) — copyleft, EU-native, and
-compatible with GPL/AGPL. Detection rules (faro-detect) follow SigmaHQ norms
+compatible with GPL/AGPL. Detection rules (farero-detect) follow SigmaHQ norms
 (Detection Rule License / CC-BY). See `LICENSE`.
 
 ## How this was made
 
-Faro is AI-assisted. The code was written with an AI coding assistant. The maintainer sets the requirements, reviews and tests every change, and is responsible for each release.
+Farero is AI-assisted. The code was written with an AI coding assistant. The maintainer sets the requirements, reviews and tests every change, and is responsible for each release.
