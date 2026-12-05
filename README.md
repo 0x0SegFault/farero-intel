@@ -1,6 +1,9 @@
 # Farero
 
+<p align="center"><img src="docs/banner.png" alt="Farero: a lighthouse at night with its beam lit, and the name FARERO" width="720"></p>
+
 **FARERO — Forensic Android Rule Engine & Remote Observability.**
+*Farero* is Spanish for the lighthouse keeper: the one who watches the light through the night and raises the alarm.
 
 Farero is a set of free, open-source tools to find Android spyware and to detect it
 on managed phones. Built by CabaneLab (GitHub `0x0SegFault`).
