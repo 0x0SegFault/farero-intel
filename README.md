@@ -1,98 +1,82 @@
-# Farero
+# farero-intel
 
 <p align="center"><img src="docs/banner.png" alt="Farero: a lighthouse at night with its beam lit, and the name FARERO" width="720"></p>
+
+<p align="center">
+  <a href="LICENSE"><img alt="Licence: EUPL-1.2" src="https://img.shields.io/badge/licence-EUPL--1.2-1E2A3A?style=flat-square"></a>
+  <img alt="Static analysis only" src="https://img.shields.io/badge/analysis-static%20only-C9A15A?style=flat-square">
+  <img alt="Output: STIX 2.1 and MISP" src="https://img.shields.io/badge/output-STIX%202.1%20%C2%B7%20MISP-C9A15A?style=flat-square">
+  <img alt="ATT&CK for Mobile" src="https://img.shields.io/badge/ATT%26CK-Mobile-1E2A3A?style=flat-square">
+  <img alt="Status: design stage" src="https://img.shields.io/badge/status-design%20stage-A8382C?style=flat-square">
+  <a href="https://farero.org"><img alt="Website: farero.org" src="https://img.shields.io/badge/web-farero.org-1E2A3A?style=flat-square"></a>
+</p>
 
 **FARERO — Forensic Android Rule Engine & Remote Observability.**
 *Farero* is Spanish for the lighthouse keeper: the one who watches the light through the night and raises the alarm.
 
-Farero is a set of free, open-source tools to find Android spyware and to detect it
-on managed phones. Built by CabaneLab (GitHub `0x0SegFault`).
+farero-intel will turn suspect Android apps (stalkerware, spyware, RATs) into indicators:
+package names, signing certificates, APK hashes, and the domains and addresses they call.
+It uses static analysis only. The indicators go to
+[farero-detect](https://github.com/0x0SegFault/farero-detect), which ships them to the
+phone and to the SIEM. Built by CabaneLab (`0x0SegFault`).
 
-**Three repositories**, coupled only by two shared data models — not by code.
+**Status: design stage.** There is no code yet. The design is in [`docs/design/`](docs/design/).
 
----
+## The Farero project
 
-## The three repos
+| Repository | What it is |
+|---|---|
+| [farero-collector](https://github.com/0x0SegFault/farero-collector) | The Android app: logs, rules and indicators on the phone, forwarding to a SIEM, reports |
+| [farero-detect](https://github.com/0x0SegFault/farero-detect) | The event model, the Sigma rules, the pySigma pipelines, the indicator pack and the feed importers |
+| **farero-intel** (this one) | Static analysis of malicious APKs into indicators |
+| [farero.org](https://farero.org) | The website |
 
-### 1. farero-collector — the agent (Android app)
+## How it will work
 
-A Device Owner Android app that:
-
-- collects the logging Android exposes,
-- runs **low-signal detection / correlation on-device** ("this already looks weird"),
-- normalizes events to the shared **event data model**,
-- ships them to a SIEM (Splunk).
-
-Telemetry + light detection, **not full EDR** — Android gives an agent little room
-to *respond* (mostly uninstall or lock).
-
-### 2. farero-detect — data models, Sigma, rules, IOC feeds
-
-The canonical:
-
-- **event data model** → the Android **Sigma logsource taxonomy**, proposed upstream to SigmaHQ,
-- **IOC data model** → maps to **STIX 2.1** and **MISP**,
-- **pySigma backend / pipeline** for the Android logsource (target: Splunk, and others),
-- **detection rules**, tagged to **MITRE ATT&CK for Mobile**,
-- **curated IOC feeds** (fed by farero-intel).
-
-### 3. farero-intel — APK / infra / IOC analysis  ← this repo
-
-Static analysis of suspect Android apps (stalkerware, spyware, RATs, trackers).
-Produces IOCs in the shared IOC data model that **feed farero-detect**. Also covers
-safe **collection** of suspect APKs and static **mapping of their C2 infrastructure**.
-
----
-
-## Data flow
-
-```
-farero-intel            farero-detect                    farero-collector            SIEM
-analyze APKs    -->   IOC feeds + rules + models  --> on-device detection  -->  cross-device
-produce IOCs          (STIX/MISP, Sigma)             + ship events (Splunk)     correlation
+```mermaid
+flowchart LR
+  apk["Suspect APK<br/>(public sources, partners)"] --> ingest["Safe ingest<br/>hash · scrub victim data"]
+  ingest --> static["Static analysis<br/>manifest · signer · dex strings · packer"]
+  static --> roles["Role labels<br/>C2 · telemetry · update · tracker"]
+  roles --> ioc["Indicators<br/>STIX 2.1 · MISP · ATT&CK Mobile"]
+  ioc --> detect["farero-detect<br/>IOC pack + feeds"]
+  detect --> phone["farero-collector<br/>on the phone"]
+  detect --> siem["Your SIEM"]
 ```
 
-## The two shared data models
+| Step | Design |
+|---|---|
+| Find and take in samples safely | [collection-and-c2.md](docs/design/collection-and-c2.md), sections 1 and 2 |
+| Extract identity, capabilities and network indicators | [apk-ioc-extraction.md](docs/design/apk-ioc-extraction.md), sections 1 to 3 |
+| Group samples into families from static data only | [collection-and-c2.md](docs/design/collection-and-c2.md), section 3 |
+| Emit STIX 2.1 and MISP, feed farero-detect | [apk-ioc-extraction.md](docs/design/apk-ioc-extraction.md), sections 4 to 7 |
 
-- **Event model** — normalized Android security events. Basis for the Sigma
-  logsource. Emitted by farero-collector, defined in farero-detect.
-- **IOC model** — indicators from APK analysis. Maps to STIX 2.1 / MISP. Emitted by
-  farero-intel, curated in farero-detect.
+It reuses open tools instead of writing new ones: androguard, APKiD, Quark-Engine, the
+Exodus Privacy tracker list, Echap's stalkerware indicators and the MVT indicator format.
 
-## Available Android logging (basis for the event model)
+## Rules that do not change
 
-- **DevicePolicyManager security logs** (managed devices): app process start,
-  package install / update / uninstall, CA certificate install, adb commands,
-  keyguard events, and more.
-- **logcat** (`READ_LOGS`, granted via adb).
-- **Intrusion Logging / MVT JSON** (forensic, after the fact; consumer phones).
-
----
-
-## Principles
-
-- **Standards first:** STIX 2.1, MISP, Sigma, ATT&CK Mobile. Give back; no private formats.
-- **Static only.** No probing of attacker infrastructure.
-- **No victim telemetry.** No central list of affected people.
+- **Static only.** Farero never connects to, resolves, probes or scans attacker
+  infrastructure, even when it looks open.
+- **No victim data.** Victim data found in a sample is destroyed, not stored. There is no
+  list of affected people.
+- **Hashes and indicators are public; samples are not.** Samples are shared only through
+  vetted channels.
+- **Open standards:** STIX 2.1, MISP, Sigma, ATT&CK for Mobile.
 - **Responsible disclosure** to hosts, CERTs and journalists.
-- **Privacy-first, offline, no accounts** — the CabaneLab way.
 
----
+## Contributing
 
-## Status
+Design review is the most useful help now: read the two design documents and open an
+issue with what is wrong, missing or unsafe. Read [CONTRIBUTING.md](CONTRIBUTING.md)
+first. Never attach a sample, a victim's data or an indicator from a private case to an
+issue.
 
-Early design. See [`docs/design/`](docs/design/).
+Security problems: see [SECURITY.md](SECURITY.md).
 
-## Proposed repo names
+## Licence
 
-`farero-collector` (Android app) · `farero-detect` (models + Sigma + rules + IOC feeds) ·
-`farero-intel` (this repo — APK/infra/IOC analysis)
-
-## License
-
-Code: **EUPL-1.2** (European Union Public Licence) — copyleft, EU-native, and
-compatible with GPL/AGPL. Detection rules (farero-detect) follow SigmaHQ norms
-(Detection Rule License / CC-BY). See `LICENSE`.
+Code: EUPL-1.2. See [`LICENSE`](LICENSE).
 
 ## How this was made
 
