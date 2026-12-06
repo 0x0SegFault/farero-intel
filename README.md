@@ -29,7 +29,6 @@ phone and to the SIEM. Built by CabaneLab (`0x0SegFault`).
 | [farero-collector](https://github.com/0x0SegFault/farero-collector) | The Android app: logs, rules and indicators on the phone, forwarding to a SIEM, reports |
 | [farero-detect](https://github.com/0x0SegFault/farero-detect) | The event model, the Sigma rules, the pySigma pipelines, the indicator pack and the feed importers |
 | **farero-intel** (this one) | Static analysis of malicious APKs into indicators |
-| [farero-atomics](https://github.com/0x0SegFault/farero-atomics) | Tests of the rules with real actions on a test phone, like Atomic Red Team (plan) |
 | [farero.org](https://farero.org) | The website |
 
 ## How it will work
