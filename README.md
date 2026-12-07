@@ -7,7 +7,7 @@
   <img alt="Static analysis only" src="https://img.shields.io/badge/analysis-static%20only-C9A15A?style=flat-square">
   <img alt="Output: STIX 2.1 and MISP" src="https://img.shields.io/badge/output-STIX%202.1%20%C2%B7%20MISP-C9A15A?style=flat-square">
   <img alt="ATT&CK for Mobile" src="https://img.shields.io/badge/ATT%26CK-Mobile-1E2A3A?style=flat-square">
-  <img alt="Status: design stage" src="https://img.shields.io/badge/status-design%20stage-A8382C?style=flat-square">
+  <img alt="Status: v0.1, early" src="https://img.shields.io/badge/status-v0.1%2C%20early-A8382C?style=flat-square">
   <a href="https://farero.org"><img alt="Website: farero.org" src="https://img.shields.io/badge/web-farero.org-1E2A3A?style=flat-square"></a>
 </p>
 
@@ -20,7 +20,45 @@ It uses static analysis only. The indicators go to
 [farero-detect](https://github.com/0x0SegFault/farero-detect), which ships them to the
 phone and to the SIEM. Built by CabaneLab (`0x0SegFault`).
 
-**Status: design stage.** There is no code yet. The design is in [`docs/design/`](docs/design/).
+**Status: v0.1, early.** The first step works: one APK in, an IOC bundle and a STIX 2.1
+file out. Roles, families and packer detection are not built yet. The design is in
+[`docs/design/`](docs/design/).
+
+## Use it
+
+```sh
+pip install cryptography
+PYTHONPATH=src python3 -m farero_intel analyze app.apk -o app.ioc.json --stix app.stix2 --family "Example RAT"
+```
+
+Run it on a computer with no network for a sample you do not trust:
+`unshare -rn python3 -m farero_intel ...`. The tool also turns off the network in its own
+process before it reads the APK.
+
+What v0.1 reads, from the file only:
+
+- **Identity.** Package, version, SDK levels, APK SHA-256 and SHA-1, a SHA-256 for each dex.
+- **Signer.** The certificate from the APK Signing Block (v3, v2) or from `META-INF` (v1):
+  SHA-256, subject, issuer, validity, and whether it is the Android debug certificate.
+- **Powers.** Accessibility, device admin, notification listener, VPN, NFC card (HCE),
+  SMS receiver, default SMS app, start at boot, no launcher icon, draw over other apps,
+  install apps, and the dangerous permissions, each with its ATT&CK for Mobile id.
+  Services, receivers and providers that other apps can call with no permission.
+- **Hosts.** Hosts in URLs in the dex strings and in text files in `assets/`, public IP
+  addresses in the dex strings, and the domains in the network security config. Each has
+  the place where it was found. XML names, private addresses and class names are left out.
+
+What it does not do yet: strings in `resources.arsc` and native libraries, code hidden in
+`assets/`, packers, and the C2 / tracker / update labels. The bundle says so in `coverage`.
+
+**The STIX file has only exact indicators by default**: the APK SHA-256 and the signer
+SHA-256. A fake app often uses the package name of a real app, and an app calls many hosts
+that are not bad. Add them after you check them: `--package`, `--host c2.example.org`
+(repeat it) or `--all-hosts`. farero-detect reads the file with
+`scripts/import_stix.py app.stix2 -o pack.json`, for the phone and the SIEM.
+
+Tests: `python3 -m pytest -q tests`. They build small APKs in the test, so no sample is
+needed. `FARERO_PROBE_APKS=<folder>` also runs them on harmless probe APKs.
 
 ## The Farero project
 

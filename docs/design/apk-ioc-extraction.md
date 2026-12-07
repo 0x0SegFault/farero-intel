@@ -6,7 +6,7 @@ Design document. Status: draft. Scope: the subsystem of **farero-intel** that ta
 
 - **Static analysis only.** The subsystem parses files on disk. It MUST NOT connect to, resolve, probe, ping or query any extracted domain, host, IP, URL or backend. Farero produces intelligence; actors with a legal mandate act on it. No DNS, no HTTP, no WHOIS, no cert fetch, no sandbox detonation.
 - **Hashes and IOCs are public; samples are not.** Output (hashes, domains, cert fingerprints, rule input) is shareable. Raw APKs and unpacked payloads stay in a local, access-controlled sample store and are never published.
-- **Privacy-first, offline, no telemetry, FOSS (GPL).** Runs air-gapped. No analytics, no phone-home, no vendor cloud. All third-party data (tracker DB, indicator lists) is vendored and version-pinned.
+- **Privacy-first, offline, no telemetry, FOSS (EUPL-1.2).** Runs air-gapped. No analytics, no phone-home, no vendor cloud. All third-party data (tracker DB, indicator lists) is vendored and version-pinned.
 
 A single egress guard enforces constraint 1: the analysis process runs with no network namespace (e.g. `unshare -rn` / container with `--network=none`), so a buggy or malicious dependency cannot reach out.
 
@@ -60,6 +60,12 @@ Labelling is a classifier over these features; output carries `role`, `role_conf
 | Known-bad cross-ref format | **Amnesty MVT** indicator (STIX) conventions | compatible exporter |
 
 We do **not** rewrite a disassembler, a yara engine, or a tracker corpus. We write: the orchestration pipeline, provenance tracking, the role classifier, the family-match/dedup/confidence layer, and the STIX/MISP emitter. All reused tools run offline; their rule/DB snapshots live under `third_party/` with version + source-commit recorded in each bundle for reproducibility.
+
+**v0.1 (what is built).** v0.1 does not use androguard yet. It has three small readers
+that need only the Python standard library and `cryptography`: binary XML for the manifest
+and `res/xml` (`axml.py`), the dex string table (`dex.py`) and the APK Signing Block v2/v3
+with a v1 fallback (`signing.py`). They read only what §1 needs and are easy to audit.
+androguard, APKiD, Quark and Exodus come with the later steps (resources, packers, roles).
 
 ## 3. Classification, family matching, confidence
 
